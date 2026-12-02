@@ -1,0 +1,104 @@
+# Code Factory Configuration
+# This file defines the schema and default values for factory configuration
+
+# Labels used by the factory
+labels:
+  # Issue states
+  proposed: "agent:proposed"
+  queued: "agent:ready"
+  in_progress: "agent:in-progress"
+  review: "agent:review"
+  needs_human: "agent:needs-human"
+  python: "python"
+  tests_ok: "tests-ok"
+
+# GitHub configuration
+github:
+  # GitHub token (must be set in environment: GITHUB_TOKEN)
+  token_env: "GITHUB_TOKEN"
+  # Default concurrency limit
+  concurrency: 1
+
+# Model configuration
+models:
+  # Worker model (first attempt on issue)
+  worker:
+    provider: "ollama"
+    model: "qwen3.5-9b-mtp-gguf"
+    timeout: 300  # seconds
+    # Cost tracking (per million tokens)
+    cost_per_million_tokens: 0.001
+  
+  # Fixer model (repairs gate failures)
+  fixer:
+    provider: "ollama"
+    model: "inkling-2-mini"
+    timeout: 300
+    cost_per_million_tokens: 0.002
+
+# Attempt caps
+caps:
+  # Maximum worker attempts before escalation to fixer
+  worker_attempts: 3
+  # Maximum fixer attempts before needs-human
+  fixer_attempts: 2
+
+# Budgets (in USD)
+budgets:
+  # Per-issue cost cap
+  per_issue: 5.0
+  # Daily cost cap
+  daily: 50.0
+
+# Gate commands (run in this order)
+gate:
+  # Integrity check runs first (always)
+  integrity:
+    description: "Check for test integrity violations"
+    timeout: 60
+  
+  # Linting
+  ruff_check:
+    command: "ruff check ."
+    timeout: 120
+  
+  ruff_format:
+    command: "ruff format --check ."
+    timeout: 120
+  
+  # Type checking
+  mypy:
+    command: "mypy ."
+    timeout: 300
+  
+  # Tests
+  pytest:
+    command: "pytest"
+    timeout: 600
+  
+  # Issue-specific test command (placeholder)
+  issue_test:
+    command: "pytest"
+    timeout: 300
+
+# Protected paths (agents must not modify)
+protected_paths:
+  - ".github/**"
+  - ".factory/**"
+  - "pyproject.toml"
+  - "ruff.toml"
+  - "mypy.ini"
+  - "pytest.ini"
+  - "setup.cfg"
+
+# Notification configuration
+notifications:
+  # Default notification channel (empty = disabled)
+  channel: ""
+  # Email settings
+  email:
+    enabled: false
+    smtp_host: ""
+    smtp_port: 587
+    from_address: ""
+    to_address: ""
