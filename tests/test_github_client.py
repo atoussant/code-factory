@@ -1,7 +1,9 @@
 """Tests for the GitHub client."""
 
-import pytest
 from unittest.mock import Mock, patch
+
+import pytest
+
 from factory.github.client import GitHubClient
 
 

@@ -95,9 +95,6 @@ def get_queued_issues(
 
     # Filter out already claimed issues
     in_progress_label = labels_config["in_progress"]
-    ready_issues = [
-        issue for issue in queued_issues
-        if not issue.has_label(in_progress_label)
-    ]
+    ready_issues = [issue for issue in queued_issues if not issue.has_label(in_progress_label)]
 
     return ready_issues

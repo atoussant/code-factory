@@ -1,9 +1,11 @@
 """Tests for the worktree manager."""
 
-import pytest
 from pathlib import Path
 from unittest.mock import Mock, patch
-from factory.worktree import WorktreeManager, WorktreeConfig
+
+import pytest
+
+from factory.worktree import WorktreeConfig, WorktreeManager
 
 
 @pytest.fixture
@@ -36,7 +38,9 @@ def test_worktree_config_properties(worktree_config: WorktreeConfig):
     assert worktree_config.branch_name == "agent/issue-42"
 
 
-def test_worktree_manager_create_worktree(worktree_manager: WorktreeManager, worktree_config: WorktreeConfig):
+def test_worktree_manager_create_worktree(
+    worktree_manager: WorktreeManager, worktree_config: WorktreeConfig
+):
     """Test creating a worktree."""
     with patch("subprocess.run") as mock_run:
         mock_run.return_value.returncode = 0
@@ -57,7 +61,9 @@ def test_worktree_manager_create_worktree_already_exists(worktree_manager: Workt
             worktree_manager.create_worktree(issue_number=42)
 
 
-def test_worktree_manager_get_base_sha(worktree_manager: WorktreeManager, worktree_config: WorktreeConfig):
+def test_worktree_manager_get_base_sha(
+    worktree_manager: WorktreeManager, worktree_config: WorktreeConfig
+):
     """Test getting base SHA."""
     with patch("subprocess.run") as mock_run:
         mock_result = Mock()
@@ -70,7 +76,9 @@ def test_worktree_manager_get_base_sha(worktree_manager: WorktreeManager, worktr
         assert sha == "abc123"
 
 
-def test_worktree_manager_get_base_sha_failure(worktree_manager: WorktreeManager, worktree_config: WorktreeConfig):
+def test_worktree_manager_get_base_sha_failure(
+    worktree_manager: WorktreeManager, worktree_config: WorktreeConfig
+):
     """Test getting base SHA when merge-base fails."""
     with patch("subprocess.run") as mock_run:
         mock_result = Mock()
@@ -82,7 +90,9 @@ def test_worktree_manager_get_base_sha_failure(worktree_manager: WorktreeManager
         assert sha is None
 
 
-def test_worktree_manager_checkout_worktree(worktree_manager: WorktreeManager, worktree_config: WorktreeConfig):
+def test_worktree_manager_checkout_worktree(
+    worktree_manager: WorktreeManager, worktree_config: WorktreeConfig
+):
     """Test checking out a worktree."""
     with patch("subprocess.run") as mock_run:
         mock_run.return_value.returncode = 0
@@ -175,12 +185,14 @@ def test_worktree_manager_push_worktree_failure(
         assert result is False
 
 
-def test_worktree_manager_remove_worktree(worktree_manager: WorktreeManager, worktree_config: WorktreeConfig):
+def test_worktree_manager_remove_worktree(
+    worktree_manager: WorktreeManager, worktree_config: WorktreeConfig
+):
     """Test removing a worktree."""
     # First create the worktree directory so it exists
     worktree_path = worktree_config.worktree_path
     worktree_path.mkdir(parents=True, exist_ok=True)
-    
+
     with patch("subprocess.run") as mock_run:
         mock_result = Mock()
         mock_result.returncode = 0
@@ -214,15 +226,16 @@ def test_worktree_manager_list_worktrees(worktree_manager: WorktreeManager):
     """Test listing worktrees."""
     # Create mock worktree directories
     import tempfile
+
     with tempfile.TemporaryDirectory() as tmpdir:
         worktrees_dir = Path(tmpdir) / ".worktrees"
         worktrees_dir.mkdir()
         (worktrees_dir / "issue-1").mkdir()
         (worktrees_dir / "issue-2").mkdir()
-        
+
         # Patch the repo_path
         worktree_manager.repo_path = Path(tmpdir)
-        
+
         worktrees = worktree_manager.list_worktrees()
 
         assert len(worktrees) == 2

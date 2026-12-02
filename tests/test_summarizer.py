@@ -1,6 +1,7 @@
 """Tests for the failure summarizer."""
 
 import pytest
+
 from factory.summarizer import FailureSummarizer, SummaryConfig
 
 

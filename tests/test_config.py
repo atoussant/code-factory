@@ -1,16 +1,17 @@
 """Tests for the config loader."""
 
-import pytest
-from pathlib import Path
 import tempfile
+from pathlib import Path
+
+import pytest
 
 from factory.config import (
-    FactoryConfig,
-    LabelsConfig,
-    GitHubConfig,
-    CapsConfig,
     BudgetsConfig,
+    CapsConfig,
+    FactoryConfig,
     GateConfig,
+    GitHubConfig,
+    LabelsConfig,
 )
 
 
@@ -179,7 +180,9 @@ def test_config_gate_config() -> None:
     gate = GateConfig(
         integrity=type("GateCommandConfig", (), {"timeout": 30})(),
         ruff_check=type("GateCommandConfig", (), {"command": "ruff check .", "timeout": 120})(),
-        ruff_format=type("GateCommandConfig", (), {"command": "ruff format --check .", "timeout": 120})(),
+        ruff_format=type(
+            "GateCommandConfig", (), {"command": "ruff format --check .", "timeout": 120}
+        )(),
         mypy=type("GateCommandConfig", (), {"command": "mypy .", "timeout": 300})(),
         pytest=type("GateCommandConfig", (), {"command": "pytest", "timeout": 600})(),
         issue_test=type("GateCommandConfig", (), {"command": "pytest", "timeout": 300})(),

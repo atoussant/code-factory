@@ -149,11 +149,14 @@ class FailureSummarizer:
         # Check for error types (ValueError, TypeError, ZeroDivisionError, etc.)
         # Look for pattern: "ErrorType: message" or "ErrorType - message"
         import re
+
         error_pattern = r"(?:ValueError|TypeError|ZeroDivisionError|NameError|AttributeError|IndexError|RuntimeError|KeyError)"
         if re.search(error_pattern, line):
             return True
         # Also check if line contains ":" followed by error-like text
-        if ":" in line and ("error" in line.lower() or "invalid" in line.lower() or "unsupported" in line.lower()):
+        if ":" in line and (
+            "error" in line.lower() or "invalid" in line.lower() or "unsupported" in line.lower()
+        ):
             return True
         return False
 
@@ -227,7 +230,9 @@ class FailureSummarizer:
             if line.strip().startswith("All checks passed"):
                 continue
 
-            if ("E" in line or "F" in line) and ("line" in line.lower() or "unused" in line.lower()):
+            if ("E" in line or "F" in line) and (
+                "line" in line.lower() or "unused" in line.lower()
+            ):
                 summary_lines.append(line)
 
         return "\n".join(summary_lines)
@@ -247,7 +252,10 @@ class FailureSummarizer:
             if stripped.startswith("Success:"):
                 continue
 
-            if "error" in stripped.lower() or ("name" in stripped.lower() and ("is not defined" in stripped or "is defined" in stripped)):
+            if "error" in stripped.lower() or (
+                "name" in stripped.lower()
+                and ("is not defined" in stripped or "is defined" in stripped)
+            ):
                 summary_lines.append(line)
 
         return "\n".join(summary_lines)
@@ -263,7 +271,10 @@ class FailureSummarizer:
             if stripped.startswith("All checks passed"):
                 continue
 
-            if ("E" in line or "F" in line) or ("error" in stripped.lower() and ("name" in stripped.lower() or "is not defined" in stripped)):
+            if ("E" in line or "F" in line) or (
+                "error" in stripped.lower()
+                and ("name" in stripped.lower() or "is not defined" in stripped)
+            ):
                 summary_lines.append(line)
 
         return "\n".join(summary_lines)

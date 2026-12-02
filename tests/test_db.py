@@ -1,8 +1,6 @@
 """Tests for the database store."""
 
-import pytest
-
-from factory.db import is_valid_transition, RunState
+from factory.db import RunState, is_valid_transition
 
 
 def test_is_valid_transition() -> None:

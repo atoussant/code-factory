@@ -1,7 +1,7 @@
 """Code Factory package."""
 
-from factory.worktree import WorktreeManager, WorktreeConfig
-from factory.gate import GateRunner, GateResult
+from factory.gate import GateResult, GateRunner
 from factory.summarizer import FailureSummarizer, SummaryConfig
+from factory.worktree import WorktreeConfig, WorktreeManager
 
 __version__ = "0.1.0"

@@ -64,15 +64,17 @@ class GitHubIssue:
     def add_label(self, label_name: str) -> None:
         """Add a label to the issue."""
         if label_name not in self.get_labels():
-            self.labels.append(GitHubLabel(
-                id=0,
-                node_id="",
-                url="",
-                name=label_name,
-                color="000000",
-                default=False,
-                description=None,
-            ))
+            self.labels.append(
+                GitHubLabel(
+                    id=0,
+                    node_id="",
+                    url="",
+                    name=label_name,
+                    color="000000",
+                    default=False,
+                    description=None,
+                )
+            )
 
     def remove_label(self, label_name: str) -> None:
         """Remove a label from the issue."""

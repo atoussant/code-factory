@@ -70,11 +70,21 @@ class GateConfig:
     """Gate command configurations."""
 
     integrity: GateCommandConfig = field(default_factory=lambda: GateCommandConfig(timeout=60))
-    ruff_check: GateCommandConfig = field(default_factory=lambda: GateCommandConfig(command="ruff check .", timeout=120))
-    ruff_format: GateCommandConfig = field(default_factory=lambda: GateCommandConfig(command="ruff format --check .", timeout=120))
-    mypy: GateCommandConfig = field(default_factory=lambda: GateCommandConfig(command="mypy .", timeout=300))
-    pytest: GateCommandConfig = field(default_factory=lambda: GateCommandConfig(command="pytest", timeout=600))
-    issue_test: GateCommandConfig = field(default_factory=lambda: GateCommandConfig(command="pytest", timeout=300))
+    ruff_check: GateCommandConfig = field(
+        default_factory=lambda: GateCommandConfig(command="ruff check .", timeout=120)
+    )
+    ruff_format: GateCommandConfig = field(
+        default_factory=lambda: GateCommandConfig(command="ruff format --check .", timeout=120)
+    )
+    mypy: GateCommandConfig = field(
+        default_factory=lambda: GateCommandConfig(command="mypy .", timeout=300)
+    )
+    pytest: GateCommandConfig = field(
+        default_factory=lambda: GateCommandConfig(command="pytest", timeout=600)
+    )
+    issue_test: GateCommandConfig = field(
+        default_factory=lambda: GateCommandConfig(command="pytest", timeout=300)
+    )
 
 
 @dataclass
@@ -89,13 +99,15 @@ class NotificationConfig:
     """Notification configuration."""
 
     channel: str = ""
-    email: dict[str, Any] = field(default_factory=lambda: {
-        "enabled": False,
-        "smtp_host": "",
-        "smtp_port": 587,
-        "from_address": "",
-        "to_address": "",
-    })
+    email: dict[str, Any] = field(
+        default_factory=lambda: {
+            "enabled": False,
+            "smtp_host": "",
+            "smtp_port": 587,
+            "from_address": "",
+            "to_address": "",
+        }
+    )
 
 
 @dataclass
@@ -152,9 +164,7 @@ class FactoryConfig:
             caps=CapsConfig(**data.get("caps", {})),
             budgets=BudgetsConfig(**data.get("budgets", {})),
             gate=GateConfig(**data.get("gate", {})),
-            protected_paths=ProtectedPathsConfig(
-                paths=data.get("protected_paths", [])
-            ),
+            protected_paths=ProtectedPathsConfig(paths=data.get("protected_paths", [])),
             notifications=NotificationConfig(**data.get("notifications", {})),
         )
 

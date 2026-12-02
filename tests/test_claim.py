@@ -1,10 +1,12 @@
 """Tests for the claim functionality."""
 
+from unittest.mock import Mock
+
 import pytest
-from unittest.mock import Mock, patch
-from factory.github.claim import claim_issue, ClaimResult, get_queued_issues
-from factory.github.models import GitHubIssue, GitHubLabel
+
+from factory.github.claim import claim_issue, get_queued_issues
 from factory.github.client import GitHubClient
+from factory.github.models import GitHubIssue, GitHubLabel
 
 
 @pytest.fixture
@@ -312,7 +314,9 @@ def test_get_queued_issues_excludes_claimed(
     assert issues[0].number == 1
 
 
-def test_claim_issue_error(mock_client: GitHubClient, sample_issue: GitHubIssue, labels_config: dict) -> None:
+def test_claim_issue_error(
+    mock_client: GitHubClient, sample_issue: GitHubIssue, labels_config: dict
+) -> None:
     """Test that errors are caught and reported."""
     mock_client.remove_labels.side_effect = Exception("API error")
 
