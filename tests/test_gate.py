@@ -108,7 +108,7 @@ def test_gate_runner_timeout_parameter(gate_runner: GateRunner, mock_worktree):
         mock_result = subprocess.CompletedProcess(["echo", "test"], 0, "Output", "")
         mock_run.return_value = mock_result
 
-        result = runner.run_gate(str(mock_worktree), ["echo test"])
+        runner.run_gate(str(mock_worktree), ["echo test"])
 
         mock_run.assert_called_with(
             "echo test",

@@ -74,7 +74,7 @@ class WorktreeManager:
             raise RuntimeError(f"Worktree already exists for issue {issue_number}")
 
         # Create the worktree
-        result = subprocess.run(
+        subprocess.run(
             ["git", "worktree", "add", str(worktree_path), "-b", self._branch_name(issue_number)],
             capture_output=True,
             text=True,
@@ -271,7 +271,7 @@ class WorktreeManager:
         Returns:
             List of WorktreeConfig for each worktree
         """
-        worktrees = []
+        worktrees: list[WorktreeConfig] = []
         worktrees_dir = self.repo_path / ".worktrees"
 
         if not worktrees_dir.exists():

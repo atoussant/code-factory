@@ -17,7 +17,7 @@ def test_list_issues() -> None:
             mock_request.return_value = mock_response
 
             client = GitHubClient()
-            issues = client.list_issues("test/test")
+            client.list_issues("test/test")
 
             # Check that _request was called
             assert mock_request.called
@@ -49,7 +49,7 @@ def test_get_issue() -> None:
             mock_request.return_value = mock_response
 
             client = GitHubClient()
-            issue = client.get_issue("test/test", 1)
+            client.get_issue("test/test", 1)
 
             # Check that _request was called
             assert mock_request.called
@@ -75,7 +75,7 @@ def test_list_labels() -> None:
             mock_request.return_value = mock_response
 
             client = GitHubClient()
-            labels = client.list_labels("test/test")
+            client.list_labels("test/test")
 
             # Check that _request was called
             assert mock_request.called

@@ -254,7 +254,7 @@ def test_worktree_manager_get_worktree_path(worktree_manager: WorktreeManager):
 
 def test_worktree_manager_get_worktree_path_not_found(worktree_manager: WorktreeManager):
     """Test getting worktree path when not found."""
-    with patch("pathlib.Path.exists", return_value=False) as mock_exists:
+    with patch("pathlib.Path.exists", return_value=False):
         worktree_path = worktree_manager.get_worktree_path(999)
 
         assert worktree_path is None

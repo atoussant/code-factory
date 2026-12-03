@@ -42,7 +42,7 @@ class FailureSummarizer:
         in_traceback = False
         max_lines = self.config.max_lines
 
-        for i, line in enumerate(lines):
+        for _i, line in enumerate(lines):
             stripped = line.strip()
 
             # Check for test failure markers (must have FAILED and test_)
@@ -71,6 +71,11 @@ class FailureSummarizer:
 
             # Check for generic error lines (lines starting with "Error")
             elif self._is_generic_error(line):
+                summary_lines.append(line)
+                has_failures = True
+
+            # Check for ruff-style errors (lines starting with error codes like E501, F401, etc.)
+            elif self._is_ruff_error_line(line):
                 summary_lines.append(line)
                 has_failures = True
 
@@ -143,9 +148,16 @@ class FailureSummarizer:
         """Check if line is a generic error."""
         return line.strip().startswith("Error")
 
+    def _is_ruff_error_line(self, line: str) -> bool:
+        """Check if line is a ruff-style error (E501, F401, etc.)."""
+        stripped = line.strip()
+        # Check for ruff error codes (E or F followed by digits)
+        import re
+        error_code_pattern = r"^(E|F|W|I)\d+"
+        return bool(re.match(error_code_pattern, stripped))
+
     def _is_error_line(self, line: str) -> bool:
         """Check if line contains an error (ValueError, TypeError, etc.)."""
-        stripped = line.strip()
         # Check for error types (ValueError, TypeError, ZeroDivisionError, etc.)
         # Look for pattern: "ErrorType: message" or "ErrorType - message"
         import re

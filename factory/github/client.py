@@ -126,7 +126,7 @@ class GitHubClient:
     ) -> dict[str, Any]:
         """Create a pull request."""
         url = f"{self.base_url}/repos/{repo}/pulls"
-        payload = {
+        payload: dict[str, Any] = {
             "title": title,
             "head": head,
             "base": base,
@@ -134,9 +134,9 @@ class GitHubClient:
         }
 
         if issue_number is not None:
-            payload["issue_number"] = issue_number
+            payload["issue_number"] = str(issue_number)
         if labels is not None:
-            payload["labels"] = labels
+            payload["labels"] = ",".join(labels)
 
         response = self._request("POST", url, json=payload)
         return response.json()

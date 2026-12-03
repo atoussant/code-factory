@@ -124,7 +124,7 @@ def test_claim_issue_remove_queued_label(
     mock_client.add_labels.return_value = None
     mock_client.create_comment.return_value = None
 
-    result = claim_issue(mock_client, "test/test", sample_issue, labels_config)
+    claim_issue(mock_client, "test/test", sample_issue, labels_config)
 
     remove_call = mock_client.remove_labels.call_args
     assert remove_call[0][0] == "test/test"
@@ -142,7 +142,7 @@ def test_claim_issue_add_in_progress_label(
     mock_client.add_labels.return_value = None
     mock_client.create_comment.return_value = None
 
-    result = claim_issue(mock_client, "test/test", sample_issue, labels_config)
+    claim_issue(mock_client, "test/test", sample_issue, labels_config)
 
     add_call = mock_client.add_labels.call_args
     assert add_call[0][0] == "test/test"
