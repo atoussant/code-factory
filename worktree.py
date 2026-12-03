@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from factory.config import FactoryConfig
 
@@ -32,7 +30,7 @@ class WorktreeConfig:
         return self.worktree_branch.format(issue_number=self.issue_number)
 
     @property
-    def base_sha(self) -> Optional[str]:
+    def base_sha(self) -> str | None:
         """Get the base SHA for this issue."""
         try:
             result = subprocess.run(
@@ -79,7 +77,7 @@ class WorktreeManager:
             raise RuntimeError(f"Worktree already exists for issue {issue_number}")
 
         # Create the worktree
-        result = subprocess.run(
+        subprocess.run(
             ["git", "worktree", "add", str(worktree_path), "-b", self._branch_name(issue_number)],
             capture_output=True,
             text=True,
@@ -96,7 +94,7 @@ class WorktreeManager:
         """Generate the branch name for an issue."""
         return f"agent/issue-{issue_number}"
 
-    def get_base_sha(self, worktree_config: WorktreeConfig) -> Optional[str]:
+    def get_base_sha(self, worktree_config: WorktreeConfig) -> str | None:
         """Get the merge base SHA for a worktree.
 
         Args:
@@ -118,7 +116,7 @@ class WorktreeManager:
 
         return result.stdout.strip()
 
-    def checkout_worktree(self, worktree_config: WorktreeConfig) -> None:
+    def checkout_worktree(self, worktree_config: WorktreeConfig, commit: str) -> None:
         """Checkout a specific commit in a worktree.
 
         Args:
@@ -225,6 +223,8 @@ class WorktreeManager:
         """
         if branch is None:
             branch = worktree_config.branch_name
+
+        worktree_path = worktree_config.worktree_path
 
         result = subprocess.run(
             ["git", "push", remote, branch],
