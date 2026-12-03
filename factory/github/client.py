@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from factory.github.models import GitHubIssue, GitHubLabel
 
@@ -139,13 +139,13 @@ class GitHubClient:
             payload["labels"] = ",".join(labels)
 
         response = self._request("POST", url, json=payload)
-        return response.json()
+        return cast("dict[str, Any]", response.json())
 
     def get_pull_request(self, repo: str, pr_number: int) -> dict[str, Any]:
         """Get a pull request by number."""
         url = f"{self.base_url}/repos/{repo}/pulls/{pr_number}"
         response = self._request("GET", url)
-        return response.json()
+        return cast("dict[str, Any]", response.json())
 
     def update_pull_request(
         self,
