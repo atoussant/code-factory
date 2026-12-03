@@ -1,0 +1,54 @@
+name: Agent task
+description: A well-specified task the Python factory can implement
+title: "[agent] "
+labels:
+  - agent:proposed
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This template is for `agent:ready` work. It will be promoted from `agent:proposed`
+        only after it passes the issue-quality bar: acceptance criteria are testable,
+        files in scope are named, and the test command is copy-paste runnable.
+        Do not promote an issue that cannot be implemented and verified without hand-holding.
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: One paragraph: what should change and why.
+      required: true
+      placeholder: "Add golden-file tests for the FIT import parsing path"
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: "Bulleted checklist. Each item must be verifiable by a command or observation, not a feeling."
+      required: true
+      placeholder: |
+        - [ ] Parsing a sample FIT file produces N records
+        - [ ] Corrupt file produces a clear error, not a crash
+        - [ ] Existing tests remain green
+  - type: textarea
+    id: files-in-scope
+    attributes:
+      label: Files in scope
+      description: "Paths or globs the agent may modify. Anything outside this is out of scope and must be rejected."
+      required: true
+      placeholder: |
+        src/run_tracker/fit_import.py
+        tests/test_fit_import.py
+  - type: input
+    id: test-command
+    attributes:
+      label: Test command
+      description: "Copy-paste runnable command that verifies the issue. This runs as part of the gate."
+      required: true
+      placeholder: "pytest tests/test_fit_import.py -v"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes for the worker (optional)
+      description: "Any constraints, edge cases, or links."
+      required: false
+
