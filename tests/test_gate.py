@@ -1,10 +1,11 @@
 """Tests for the gate runner."""
 
-import pytest
 import subprocess
-from pathlib import Path
-from unittest.mock import Mock, patch
-from factory.gate import GateRunner, GateResult
+from unittest.mock import patch
+
+import pytest
+
+from factory.gate import GateResult, GateRunner
 
 
 @pytest.fixture
@@ -107,7 +108,7 @@ def test_gate_runner_timeout_parameter(gate_runner: GateRunner, mock_worktree):
         mock_result = subprocess.CompletedProcess(["echo", "test"], 0, "Output", "")
         mock_run.return_value = mock_result
 
-        result = runner.run_gate(str(mock_worktree), ["echo test"])
+        runner.run_gate(str(mock_worktree), ["echo test"])
 
         mock_run.assert_called_with(
             "echo test",
@@ -199,7 +200,9 @@ def test_gate_runner_command_formatting(gate_runner: GateRunner, mock_worktree):
 def test_gate_runner_timeout_error_handling(gate_runner: GateRunner, mock_worktree):
     """Test timeout handling."""
     with patch("subprocess.run") as mock_run:
-        mock_result = subprocess.CompletedProcess(["long_command"], 1, "", "Timed out after 30 seconds")
+        mock_result = subprocess.CompletedProcess(
+            ["long_command"], 1, "", "Timed out after 30 seconds"
+        )
         mock_run.return_value = mock_result
 
         result = gate_runner.run_gate(str(mock_worktree), ["long_command"])

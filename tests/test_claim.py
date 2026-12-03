@@ -1,10 +1,12 @@
 """Tests for the claim functionality."""
 
+from unittest.mock import Mock
+
 import pytest
-from unittest.mock import Mock, patch
-from factory.github.claim import claim_issue, ClaimResult, get_queued_issues
-from factory.github.models import GitHubIssue, GitHubLabel
+
+from factory.github.claim import claim_issue, get_queued_issues
 from factory.github.client import GitHubClient
+from factory.github.models import GitHubIssue, GitHubLabel
 
 
 @pytest.fixture
@@ -122,7 +124,7 @@ def test_claim_issue_remove_queued_label(
     mock_client.add_labels.return_value = None
     mock_client.create_comment.return_value = None
 
-    result = claim_issue(mock_client, "test/test", sample_issue, labels_config)
+    claim_issue(mock_client, "test/test", sample_issue, labels_config)
 
     remove_call = mock_client.remove_labels.call_args
     assert remove_call[0][0] == "test/test"
@@ -140,7 +142,7 @@ def test_claim_issue_add_in_progress_label(
     mock_client.add_labels.return_value = None
     mock_client.create_comment.return_value = None
 
-    result = claim_issue(mock_client, "test/test", sample_issue, labels_config)
+    claim_issue(mock_client, "test/test", sample_issue, labels_config)
 
     add_call = mock_client.add_labels.call_args
     assert add_call[0][0] == "test/test"
@@ -312,7 +314,9 @@ def test_get_queued_issues_excludes_claimed(
     assert issues[0].number == 1
 
 
-def test_claim_issue_error(mock_client: GitHubClient, sample_issue: GitHubIssue, labels_config: dict) -> None:
+def test_claim_issue_error(
+    mock_client: GitHubClient, sample_issue: GitHubIssue, labels_config: dict
+) -> None:
     """Test that errors are caught and reported."""
     mock_client.remove_labels.side_effect = Exception("API error")
 

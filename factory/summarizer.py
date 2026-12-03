@@ -9,7 +9,7 @@ from dataclasses import dataclass
 class SummaryConfig:
     """Configuration for failure summarization."""
 
-    max_size: int = 8192  # Default 8KiB
+    max_size: int = 8192
     max_lines: int = 100
 
 
@@ -39,32 +39,29 @@ class FailureSummarizer:
         lines = output.split("\n")
         summary_lines = []
         has_failures = False
-        has_errors = False
-        total_lines = len(lines)
-        max_index = min(self.config.max_lines, total_lines)
+        in_traceback = False
+        max_lines = self.config.max_lines
 
-        for i, line in enumerate(lines):
+        for _i, line in enumerate(lines):
             stripped = line.strip()
 
             # Check for test failure markers (must have FAILED and test_)
             if self._is_test_failure(line):
                 summary_lines.append(line)
                 has_failures = True
+                in_traceback = True
 
-            # Check for traceback start
-            elif self._is_traceback_start(line):
+            # Check for "During test run:" - collect it
+            elif "During test run:" in line:
                 summary_lines.append(line)
-                has_failures = True
+                in_traceback = True
 
-            # Collect traceback lines
-            elif self._is_in_traceback(summary_lines):
+            # Collect traceback lines (when in traceback mode)
+            elif in_traceback:
                 summary_lines.append(line)
-                # Stop at traceback end or before size budget exceeded
-                if self._is_traceback_end(line) or len(summary_lines) >= max_index:
-                    # Add a few lines after traceback end
-                    for j in range(min(5, max_index - len(summary_lines))):
-                        if len(summary_lines) + j < len(lines):
-                            summary_lines.append(lines[len(summary_lines) + j])
+                # Stop at section headers (not empty lines)
+                if stripped in ["short test summary", "warnings summary"]:
+                    in_traceback = False
                     break
 
             # Check for assertion error
@@ -75,9 +72,19 @@ class FailureSummarizer:
             # Check for generic error lines (lines starting with "Error")
             elif self._is_generic_error(line):
                 summary_lines.append(line)
-                has_errors = True
+                has_failures = True
 
-            # Filter out passing tests (only filter if we have failures)
+            # Check for ruff-style errors (lines starting with error codes like E501, F401, etc.)
+            elif self._is_ruff_error_line(line):
+                summary_lines.append(line)
+                has_failures = True
+
+            # Check for any error line (contains error type like ValueError, TypeError)
+            elif self._is_error_line(line):
+                summary_lines.append(line)
+                has_failures = True
+
+            # Filter out passing tests ALWAYS (when there are failures)
             elif self._is_passing_test(line) and has_failures:
                 continue
 
@@ -85,41 +92,38 @@ class FailureSummarizer:
             elif self._is_header(line):
                 summary_lines.append(line)
 
-            # Skip informational lines when there are no failures
+            # Include informational lines when there are no failures
             elif not has_failures and self._is_informational(line):
-                continue
+                summary_lines.append(line)
 
             # Limit total lines
-            elif len(summary_lines) >= max_index:
+            elif len(summary_lines) >= max_lines:
                 break
 
         # If no failures or errors found, return original output
-        if not has_failures and not has_errors:
+        if not has_failures:
             return output
 
         # Add error summary if any
-        if has_errors or has_failures:
-            error_msg = self._format_error(summary_lines)
-            summary_lines.append("")
-            summary_lines.append(error_msg)
+        error_msg = self._format_error(summary_lines)
+        summary_lines.append("")
+        summary_lines.append(error_msg)
 
-        return "\n".join(summary_lines)
+        # Truncate to size budget
+        result = "\n".join(summary_lines)
+        max_size = self.config.max_size
+        if len(result) > max_size:
+            result = result[:max_size]
+
+        return result
 
     def _is_test_failure(self, line: str) -> bool:
         """Check if line indicates a test failure."""
         return "FAILED" in line and "test_" in line
 
-    def _is_test_error(self, line: str) -> bool:
-        """Check if line indicates a test error."""
-        return bool("ERROR" in line and "tests/" in line)
-
     def _is_traceback_start(self, line: str) -> bool:
         """Check if line starts a traceback."""
-        return (
-            "Traceback" in line
-            or "During test run:" in line
-            or "During function run:" in line
-        )
+        return "Traceback" in line or "During test run:" in line or "During function run:" in line
 
     def _is_in_traceback(self, lines: list[str]) -> bool:
         """Check if we're currently in a traceback."""
@@ -144,6 +148,30 @@ class FailureSummarizer:
         """Check if line is a generic error."""
         return line.strip().startswith("Error")
 
+    def _is_ruff_error_line(self, line: str) -> bool:
+        """Check if line is a ruff-style error (E501, F401, etc.)."""
+        stripped = line.strip()
+        # Check for ruff error codes (E or F followed by digits)
+        import re
+        error_code_pattern = r"^(E|F|W|I)\d+"
+        return bool(re.match(error_code_pattern, stripped))
+
+    def _is_error_line(self, line: str) -> bool:
+        """Check if line contains an error (ValueError, TypeError, etc.)."""
+        # Check for error types (ValueError, TypeError, ZeroDivisionError, etc.)
+        # Look for pattern: "ErrorType: message" or "ErrorType - message"
+        import re
+
+        error_pattern = r"(?:ValueError|TypeError|ZeroDivisionError|NameError|AttributeError|IndexError|RuntimeError|KeyError)"
+        if re.search(error_pattern, line):
+            return True
+        # Also check if line contains ":" followed by error-like text
+        if ":" in line and (
+            "error" in line.lower() or "invalid" in line.lower() or "unsupported" in line.lower()
+        ):
+            return True
+        return False
+
     def _is_header(self, line: str) -> bool:
         """Check if line is a header line."""
         return line.strip().startswith("=")
@@ -157,6 +185,7 @@ class FailureSummarizer:
         error_lines = []
         for line in lines:
             stripped = line.strip()
+            # Don't include header lines
             if stripped and not stripped.startswith("="):
                 error_lines.append(stripped)
 
@@ -178,31 +207,24 @@ class FailureSummarizer:
         for i, line in enumerate(lines):
             stripped = line.strip()
 
-            # Skip passing tests
             if "PASSED" in stripped and "tests/" not in stripped:
                 continue
 
-            # Check for test failure
             if "FAILED" in stripped and ("tests/" in stripped or "test_" in stripped):
                 summary_lines.append(line)
                 in_traceback = True
 
-            # Collect traceback
             elif in_traceback:
                 summary_lines.append(line)
-                # Stop at end markers
                 if stripped in ["", "FAILED", "ERROR", "short test summary", "warnings summary"]:
                     in_traceback = False
-                    # Add short repr if present
                     if i + 1 < len(lines) and "Short repr" in lines[i + 1]:
                         summary_lines.append(lines[i + 1])
                     break
 
-            # Check for assertion error
             elif "AssertionError" in stripped:
                 summary_lines.append(line)
 
-        # Add summary section if present
         if "short test summary" in " ".join(lines):
             summary_idx = lines.index("short test summary")
             for j in range(min(5, len(lines) - summary_idx)):
@@ -217,12 +239,12 @@ class FailureSummarizer:
         summary_lines = []
 
         for line in lines:
-            # Skip informational lines
             if line.strip().startswith("All checks passed"):
                 continue
 
-            # Include error lines with line numbers
-            if ("E" in line or "F" in line) and ("line" in line.lower() or "unused" in line.lower()):
+            if ("E" in line or "F" in line) and (
+                "line" in line.lower() or "unused" in line.lower()
+            ):
                 summary_lines.append(line)
 
         return "\n".join(summary_lines)
@@ -235,17 +257,17 @@ class FailureSummarizer:
         for line in lines:
             stripped = line.strip()
 
-            # Include mypy header
             if "mypy" in line.lower() and not stripped.startswith("Success:"):
                 summary_lines.append(line)
                 continue
 
-            # Skip informational lines
             if stripped.startswith("Success:"):
                 continue
 
-            # Include error lines - check for error keyword or undefined variable
-            if "error" in stripped.lower() or ("name" in stripped.lower() and ("is not defined" in stripped or "is defined" in stripped)):
+            if "error" in stripped.lower() or (
+                "name" in stripped.lower()
+                and ("is not defined" in stripped or "is defined" in stripped)
+            ):
                 summary_lines.append(line)
 
         return "\n".join(summary_lines)
@@ -258,12 +280,13 @@ class FailureSummarizer:
         for line in lines:
             stripped = line.strip()
 
-            # Skip informational lines
             if stripped.startswith("All checks passed"):
                 continue
 
-            # Include error lines
-            if ("E" in line or "F" in line) or ("error" in stripped.lower() and ("name" in stripped.lower() or "is not defined" in stripped)):
+            if ("E" in line or "F" in line) or (
+                "error" in stripped.lower()
+                and ("name" in stripped.lower() or "is not defined" in stripped)
+            ):
                 summary_lines.append(line)
 
         return "\n".join(summary_lines)

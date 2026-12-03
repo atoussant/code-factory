@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
-
-from factory.config import FactoryConfig
 
 
 @dataclass
@@ -32,7 +28,7 @@ class WorktreeConfig:
         return self.worktree_branch.format(issue_number=self.issue_number)
 
     @property
-    def base_sha(self) -> Optional[str]:
+    def base_sha(self) -> str | None:
         """Get the base SHA for this issue."""
         try:
             result = subprocess.run(
@@ -78,7 +74,7 @@ class WorktreeManager:
             raise RuntimeError(f"Worktree already exists for issue {issue_number}")
 
         # Create the worktree
-        result = subprocess.run(
+        subprocess.run(
             ["git", "worktree", "add", str(worktree_path), "-b", self._branch_name(issue_number)],
             capture_output=True,
             text=True,
@@ -95,7 +91,7 @@ class WorktreeManager:
         """Generate the branch name for an issue."""
         return f"agent/issue-{issue_number}"
 
-    def get_base_sha(self, worktree_config: WorktreeConfig) -> Optional[str]:
+    def get_base_sha(self, worktree_config: WorktreeConfig) -> str | None:
         """Get the merge base SHA for a worktree.
 
         Args:
@@ -275,7 +271,7 @@ class WorktreeManager:
         Returns:
             List of WorktreeConfig for each worktree
         """
-        worktrees = []
+        worktrees: list[WorktreeConfig] = []
         worktrees_dir = self.repo_path / ".worktrees"
 
         if not worktrees_dir.exists():
@@ -287,7 +283,9 @@ class WorktreeManager:
                 issue_num_str = item.name.replace("issue-", "")
                 try:
                     issue_number = int(issue_num_str)
-                    worktrees.append(WorktreeConfig(repo_path=str(self.repo_path), issue_number=issue_number))
+                    worktrees.append(
+                        WorktreeConfig(repo_path=str(self.repo_path), issue_number=issue_number)
+                    )
                 except ValueError:
                     continue
 

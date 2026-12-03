@@ -161,21 +161,24 @@ def create_run(
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     INSERT INTO runs (
         run_id, issue_number, state, issue_title, issue_body,
         base_sha, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        str(run_id),
-        issue_number,
-        RunState.CLAIMED.value,
-        issue_title,
-        issue_body,
-        base_sha,
-        datetime.utcnow().isoformat(),
-        datetime.utcnow().isoformat(),
-    ))
+    """,
+        (
+            str(run_id),
+            issue_number,
+            RunState.CLAIMED.value,
+            issue_title,
+            issue_body,
+            base_sha,
+            datetime.utcnow().isoformat(),
+            datetime.utcnow().isoformat(),
+        ),
+    )
 
     run_id_int = cursor.lastrowid or 0
     conn.commit()
@@ -258,11 +261,14 @@ def update_run_state(
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     UPDATE runs
     SET state = ?, updated_at = ?
     WHERE id = ?
-    """, (state.value, datetime.utcnow().isoformat(), run_id))
+    """,
+        (state.value, datetime.utcnow().isoformat(), run_id),
+    )
 
     conn.commit()
 
@@ -283,10 +289,13 @@ def transition_run_state(
         raise ValueError(f"Illegal state transition: {from_state} -> {to_state}")
 
     # Record transition
-    cursor.execute("""
+    cursor.execute(
+        """
     INSERT INTO transitions (run_id, from_state, to_state, details, timestamp)
     VALUES (?, ?, ?, ?, ?)
-    """, (run_id, from_state.value, to_state.value, details or "", datetime.utcnow().isoformat()))
+    """,
+        (run_id, from_state.value, to_state.value, details or "", datetime.utcnow().isoformat()),
+    )
 
     # Update run state
     update_run_state(run_id, to_state, details)
@@ -328,20 +337,23 @@ def add_attempt(
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     INSERT INTO attempts (
         run_id, step, attempt_number, model, status, output, cost_usd, timestamp
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        run_id,
-        step,
-        attempt_number,
-        model,
-        status,
-        output,
-        cost_usd,
-        datetime.utcnow().isoformat(),
-    ))
+    """,
+        (
+            run_id,
+            step,
+            attempt_number,
+            model,
+            status,
+            output,
+            cost_usd,
+            datetime.utcnow().isoformat(),
+        ),
+    )
 
     conn.commit()
 
@@ -351,11 +363,14 @@ def get_attempts(run_id: int) -> list[RunAttempt]:
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     SELECT * FROM attempts
     WHERE run_id = ?
     ORDER BY attempt_number
-    """, (run_id,))
+    """,
+        (run_id,),
+    )
 
     rows = cursor.fetchall()
     return [row_to_attempt(row) for row in rows]
@@ -383,11 +398,14 @@ def get_transitions(run_id: int) -> list[RunTransition]:
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     SELECT * FROM transitions
     WHERE run_id = ?
     ORDER BY timestamp
-    """, (run_id,))
+    """,
+        (run_id,),
+    )
 
     rows = cursor.fetchall()
     return [row_to_transition(row) for row in rows]
@@ -411,11 +429,14 @@ def get_runs(limit: int = 100) -> list[Run]:
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     SELECT * FROM runs
     ORDER BY created_at DESC
     LIMIT ?
-    """, (limit,))
+    """,
+        (limit,),
+    )
 
     rows = cursor.fetchall()
     return [row_to_run(row) for row in rows]
@@ -426,12 +447,15 @@ def get_runs_by_state(state: RunState, limit: int = 100) -> list[Run]:
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     SELECT * FROM runs
     WHERE state = ?
     ORDER BY created_at DESC
     LIMIT ?
-    """, (state.value, limit))
+    """,
+        (state.value, limit),
+    )
 
     rows = cursor.fetchall()
     return [row_to_run(row) for row in rows]
@@ -442,16 +466,19 @@ def get_orphaned_runs() -> list[Run]:
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     SELECT * FROM runs
     WHERE state IN (?, ?, ?, ?)
     ORDER BY created_at
-    """, (
-        RunState.CLAIMED.value,
-        RunState.IMPLEMENTING.value,
-        RunState.GATING.value,
-        RunState.FIXING.value,
-    ))
+    """,
+        (
+            RunState.CLAIMED.value,
+            RunState.IMPLEMENTING.value,
+            RunState.GATING.value,
+            RunState.FIXING.value,
+        ),
+    )
 
     rows = cursor.fetchall()
     return [row_to_run(row) for row in rows]
@@ -462,12 +489,15 @@ def update_run_cost(run_id: int, cost_usd: float) -> None:
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     UPDATE runs
     SET total_cost_usd = total_cost_usd + ?,
         updated_at = ?
     WHERE id = ?
-    """, (cost_usd, datetime.utcnow().isoformat(), run_id))
+    """,
+        (cost_usd, datetime.utcnow().isoformat(), run_id),
+    )
 
     conn.commit()
 
@@ -477,11 +507,14 @@ def add_failure_summary(run_id: int, summary: str) -> None:
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
     UPDATE runs
     SET failure_summary = ?,
         updated_at = ?
     WHERE id = ?
-    """, (summary, datetime.utcnow().isoformat(), run_id))
+    """,
+        (summary, datetime.utcnow().isoformat(), run_id),
+    )
 
     conn.commit()
